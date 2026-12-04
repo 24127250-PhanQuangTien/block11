@@ -1,0 +1,44 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Room {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Image {
+  id          String   @id @db.VarChar(32)
+  storageKey  String
+  mimeType    String
+  width       Int
+  height      Int
+  sizeBytes   Int
+  status      String   @default("unattached") // unattached | attached
+  createdAt   DateTime @default(now())
+  message     Message?
+}
+
+model Message {
+  id              Int      @id @default(autoincrement())
+  roomId          Int
+  room            Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  displayName     String
+  clientMessageId String   @unique
+  contentFormat   String   @default("html")
+  contentVersion  Int      @default(1)
+  contentHtml     String
+  contentText     String
+  imageId         String?  @unique
+  image           Image?   @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+
+  @@index([roomId, id])
+}
