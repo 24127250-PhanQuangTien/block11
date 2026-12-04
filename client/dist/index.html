@@ -1,14 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Realtime Chat Room - Block 11</title>
-    <script type="module" crossorigin src="/assets/index-DO-coTEP.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-B-KCGMr9.css">
+    <meta name="theme-color" content="#212429" />
+    <title>Lumen · Chat Room realtime</title>
+    <script>
+      // Apply the saved theme before first paint (avoids a dark/light flash).
+      try { document.documentElement.dataset.theme = localStorage.getItem('chat_theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/assets/index-DJsjVpuA.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-8qPsJJf0.css">
   </head>
-  <body class="bg-gray-100 text-gray-900 m-0 font-sans">
+  <body>
     <div id="root"></div>
   </body>
 </html>

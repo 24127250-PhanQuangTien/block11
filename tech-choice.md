@@ -1,17 +1,26 @@
 # Công nghệ sử dụng (Tech Choice)
 
-- **Node.js**: v20+ (Runtime)
-- **Express**: v4.19.2 (HTTP framework, MIT License)
-- **ws**: v8.16.0 (WebSocket library, MIT License)
-- **Prisma**: v5.10.0 (ORM, Apache 2.0 License)
-- **PostgreSQL**: v16 (Database)
-- **Zod**: v3.22.4 (Validation, MIT License)
-- **sanitize-html**: v2.12.1 (HTML sanitizer, MIT License)
-- **multer**: v1.4.5-lts.1 (Multipart handling, MIT License)
-- **sharp**: v0.33.2 (Image processing, Apache 2.0 License)
-- **file-type**: v19.0.0 (Magic bytes detection, MIT License)
-- **React**: v18.2.0 (UI Library, MIT License)
-- **Vite**: v5.1.0 (Bundler, MIT License)
-- **Tiptap**: v2.2.4 (Rich text editor, MIT / Commercial dual-license)
-- **DOMPurify**: v3.0.9 (Client sanitization, MPL 2.0 / Apache 2.0 License)
-- **Playwright**: v1.42.0 (E2E testing, Apache 2.0 License)
+Phiên bản đã cài thực tế (kiểm tra ngày 2026-12-04 bằng `node_modules/*/package.json`).
+
+| Thành phần | Phiên bản | License | Vai trò |
+|---|---|---|---|
+| Node.js | 20+ (đã chạy trên 26.13) | MIT | Runtime |
+| PostgreSQL | 16 (Docker `postgres:16-alpine`) | PostgreSQL | Database |
+| express | 4.22.3 | MIT | HTTP framework |
+| ws | 8.23.1 | MIT | WebSocket thuần (server + script test) |
+| prisma / @prisma/client | 5.22.0 | Apache-2.0 | ORM, migration |
+| zod | 4.6.7 | MIT | Validate frame WS và query HTTP |
+| sanitize-html | 2.18.2 | MIT | Sanitize HTML phía server (ranh giới tin cậy) |
+| multer | 1.4.5-lts.2 | MIT | Nhận multipart upload |
+| sharp | 0.35.6 | Apache-2.0 | Đọc / re-encode ảnh, bỏ metadata, resize |
+| file-type | 22.3.0 | MIT | Kiểm tra magic bytes |
+| dotenv | 16.6.1 | BSD-2-Clause | Đọc `.env` |
+| cors | 2.8.6 | MIT | CORS cho origin client dev |
+| react / react-dom | 18.3.1 | MIT | UI |
+| vite | 8.4.1 | MIT | Dev server + build |
+| @tiptap/react, @tiptap/starter-kit, @tiptap/extension-link | 2.27.3 | MIT | Rich text editor |
+| dompurify | 3.5.1 | MPL-2.0 OR Apache-2.0 | Sanitize khi render (phòng thủ thêm) |
+| lucide-react | 1.87.0 | ISC | Icon |
+| @playwright/test | 1.65.2 | Apache-2.0 | Kiểm thử E2E nhiều browser context |
+
+Ghi chú: `multer` 1.x đã bị đánh dấu deprecated (npm khuyên lên 2.x). Giữ nguyên vì stack đã chốt; nên nâng cấp khi được phép đổi phiên bản.

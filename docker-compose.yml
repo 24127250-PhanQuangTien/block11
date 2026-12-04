@@ -9,9 +9,28 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: block11_chat
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  # SeaweedFS all-in-one (master + volume + filer + S3 gateway), same setup as Block10
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.55
+    container_name: block11_seaweedfs
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-filer.port=8888", "-s3.config=/etc/seaweedfs/s3.json"]
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:8333:8333"   # S3 API (S3_ENDPOINT)
+      - "127.0.0.1:8888:8888"   # filer UI
+    volumes:
+      - seaweedfs-data:/data
+      - type: bind
+        source: ./seaweedfs/s3.json   # copy from seaweedfs/s3.example.json
+        target: /etc/seaweedfs/s3.json
+        read_only: true
+        bind:
+          create_host_path: false
+
 volumes:
   pgdata:
+  seaweedfs-data:

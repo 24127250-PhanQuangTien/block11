@@ -1,1 +1,6 @@
 node_modules
+test-results/
+playwright-report/
+server/uploads/*
+seaweedfs/s3.json
+server/.env
