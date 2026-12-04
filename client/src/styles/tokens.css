@@ -1,0 +1,133 @@
+/* Design tokens. Theme is selected by <html data-theme="dark|light"> (default dark). */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #2d3137;
+  --bg-2: #212429;
+  --surface: #272b31;
+  --surface-2: #383d44;
+  --line: rgba(255, 255, 255, .04);
+  --line-2: rgba(255, 255, 255, .08);
+  --field-line: #818790;
+  --search-focus: #737b86;
+  --search-focus-soft: rgba(115, 123, 134, .14);
+
+  /* text */
+  --text: #eef1f6;
+  --text-2: #cfd2d7;
+  --text-3: #b1b6bf;
+
+  /* accent (lime is a fill; --accent-text is the accent used for text/icons) */
+  --accent: #90ff00;
+  --accent-2: #70cc00;
+  --accent-ink: #0d1700;
+  --accent-text: #90ff00;
+  --accent-soft: rgba(144, 255, 0, .10);
+  --accent-line: rgba(144, 255, 0, .40);
+  --accent-glow: rgba(144, 255, 0, .28);
+  --focus: #b5ff55;
+  --blue: #46b6fe;
+
+  /* status */
+  --error-text: #ffb4b8;
+  --error-line: rgba(255, 180, 184, .55);
+  --error-soft: rgba(255, 104, 120, .10);
+  --warn-text: #ffc08b;
+  --warn-line: rgba(255, 192, 139, .45);
+  --warn-soft: rgba(255, 192, 139, .10);
+
+  /* tags: avatar / sender tints */
+  --tag-cyan: #70dfe2;
+  --tag-violet: #c9adff;
+  --tag-lime: #b5ed7d;
+  --tag-peach: #ffc08b;
+  --tag-pink: #f7a3d5;
+
+  /* glass, overlay, elevation */
+  --header-bg: rgba(33, 36, 41, .72);
+  --panel-bg: rgba(33, 36, 41, .78);
+  --scrim: rgba(0, 0, 0, .6);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow-2: 0 14px 34px -14px rgba(0, 0, 0, .65);
+
+  /* shape, type, layout */
+  --r-xs: 5px;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --pill: 999px;
+  /* Outfit has no Vietnamese stacked-diacritic glyphs (U+1EA0-1EF1), so Open Sans (which has) is the per-glyph fallback. */
+  --font-ui: 'Outfit Variable', 'Outfit', 'Open Sans Variable', 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Open Sans Variable', 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --header-h: 64px;
+  --gutter: 24px;
+  --max: 1400px;
+  --sidebar-w: 280px;
+  --chat-max: 880px;
+
+  /* motion */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur-1: .15s;
+  --dur-2: .2s;
+  --dur-3: .3s;
+  --dur-4: .5s;
+
+  /* spacing (4px rhythm) and z-index scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --z-sticky: 20;
+  --z-drawer: 40;
+  --z-modal: 60;
+  --z-toast: 80;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --bg-2: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #e6ebf2;
+  --line: rgba(27, 39, 57, .12);
+  --line-2: rgba(27, 39, 57, .25);
+  --field-line: #7b8799;
+  --search-focus: #657083;
+  --search-focus-soft: rgba(101, 112, 131, .12);
+  --text: #1b2739;
+  --text-2: #435166;
+  --text-3: #596477;
+
+  --accent: #90ff00;
+  --accent-2: #7bd900;
+  --accent-ink: #0d1700;
+  --accent-text: #3e700e;
+  --accent-soft: rgba(110, 190, 0, .14);
+  --accent-line: rgba(62, 112, 14, .45);
+  --accent-glow: rgba(110, 190, 0, .30);
+  --focus: #2f6a00;
+  --blue: #0b6fb3;
+
+  --error-text: #a3262f;
+  --error-line: rgba(163, 38, 47, .45);
+  --error-soft: rgba(220, 53, 69, .08);
+  --warn-text: #985008;
+  --warn-line: rgba(152, 80, 8, .4);
+  --warn-soft: rgba(152, 80, 8, .08);
+
+  --tag-cyan: #086e73;
+  --tag-violet: #7542b1;
+  --tag-lime: #3e700e;
+  --tag-peach: #985008;
+  --tag-pink: #a22e79;
+
+  --header-bg: rgba(255, 255, 255, .80);
+  --panel-bg: rgba(255, 255, 255, .86);
+  --scrim: rgba(20, 28, 40, .55);
+  --shadow-1: 0 1px 2px rgba(27, 39, 57, .12);
+  --shadow-2: 0 14px 34px -14px rgba(27, 39, 57, .35);
+}
