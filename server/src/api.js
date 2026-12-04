@@ -1,12 +1,13 @@
 import express from 'express';
-import cors from 'cors';
 import multer from 'multer';
 import { PrismaClient } from '@prisma/client';
 import path from 'path';
+import fs from 'fs/promises';
 import crypto from 'crypto';
 import sharp from 'sharp';
+import { z } from 'zod';
 import { fileTypeFromBuffer } from 'file-type';
-import { sanitizeMessageContent, formatMessageResponse } from './sanitizer.js';
+import { formatMessageResponse } from './sanitizer.js';
 
 const prisma = new PrismaClient();
 const router = express.Router();
@@ -18,6 +19,29 @@ const upload = multer({
     files: 1,
   },
 });
+
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+const httpError = (res, status, code, message) => res.status(status).json({ error: { code, message } });
+
+// multer errors (size, file count, wrong field) -> {error:{code,message}} instead of a 500
+function uploadSingleImage(req, res, next) {
+  upload.single('image')(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') return httpError(res, 413, 'TOO_LARGE', 'Image exceeds 5 MB');
+      return httpError(res, 400, 'IMAGE_INVALID', 'Send exactly one file in field "image"');
+    }
+    next(err);
+  });
+}
+
+const positiveInt = z.coerce.number().int().positive();
+const historyQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  beforeId: positiveInt.optional(),
+  afterId: positiveInt.optional(),
+}).refine((q) => !(q.beforeId && q.afterId), { message: 'Use beforeId or afterId, not both' });
 
 // GET /api/rooms
 router.get('/rooms', async (req, res, next) => {
@@ -35,14 +59,16 @@ router.get('/rooms', async (req, res, next) => {
 // GET /api/rooms/:roomId/messages?limit=30&beforeId=<id>&afterId=<id>
 router.get('/rooms/:roomId/messages', async (req, res, next) => {
   try {
-    const roomId = parseInt(req.params.roomId, 10);
-    if (isNaN(roomId)) {
-      return res.status(400).json({ error: { code: 'INVALID_PARAM', message: 'Invalid roomId' } });
-    }
+    const roomIdResult = positiveInt.safeParse(req.params.roomId);
+    if (!roomIdResult.success) return httpError(res, 400, 'INVALID_PARAM', 'Invalid roomId');
+    const roomId = roomIdResult.data;
 
-    const limit = Math.min(Math.max(parseInt(req.query.limit || '30', 10), 1), 100);
-    const beforeId = req.query.beforeId ? parseInt(req.query.beforeId, 10) : undefined;
-    const afterId = req.query.afterId ? parseInt(req.query.afterId, 10) : undefined;
+    const query = historyQuerySchema.safeParse(req.query);
+    if (!query.success) return httpError(res, 400, 'INVALID_PARAM', 'Invalid limit, beforeId or afterId');
+    const { limit, beforeId, afterId } = query.data;
+
+    const room = await prisma.room.findUnique({ where: { id: roomId }, select: { id: true } });
+    if (!room) return httpError(res, 404, 'ROOM_NOT_FOUND', 'Room not found');
 
     let messages;
     if (beforeId) {
@@ -83,18 +109,18 @@ router.get('/rooms/:roomId/messages', async (req, res, next) => {
 });
 
 // POST /api/images
-router.post('/images', upload.single('image'), async (req, res, next) => {
+router.post('/images', uploadSingleImage, async (req, res, next) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ error: { code: 'IMAGE_INVALID', message: 'No image file provided' } });
+      return httpError(res, 400, 'IMAGE_INVALID', 'No image file provided');
     }
 
     const buffer = req.file.buffer;
 
     // Check magic bytes with file-type
     const ft = await fileTypeFromBuffer(buffer);
-    if (!ft || !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(ft.mime)) {
-      return res.status(400).json({ error: { code: 'IMAGE_INVALID', message: 'Invalid image file type' } });
+    if (!ft || !ALLOWED_MIME.includes(ft.mime)) {
+      return httpError(res, 400, 'IMAGE_INVALID', 'Only JPEG, PNG, WebP or GIF images are accepted');
     }
 
     // Process with sharp (re-encode, strip metadata, max 2000px long edge)
@@ -128,7 +154,7 @@ router.post('/images', upload.single('image'), async (req, res, next) => {
 
       metadata = await sharp(processedBuffer).metadata();
     } catch (err) {
-      return res.status(400).json({ error: { code: 'IMAGE_INVALID', message: 'Failed to process image' } });
+      return httpError(res, 400, 'IMAGE_INVALID', 'Image could not be decoded');
     }
 
     const imageId = crypto.randomBytes(16).toString('hex'); // 32 hex chars
@@ -137,19 +163,26 @@ router.post('/images', upload.single('image'), async (req, res, next) => {
     const uploadsDir = path.join(process.cwd(), 'uploads');
     const filePath = path.join(uploadsDir, storageKey);
 
-    await sharp(processedBuffer).toFile(filePath);
+    // Write the already re-encoded bytes as-is (no second encode, so sizeBytes is accurate).
+    await fs.writeFile(filePath, processedBuffer);
 
-    const savedImage = await prisma.image.create({
-      data: {
-        id: imageId,
-        storageKey,
-        mimeType: metadata.format ? `image/${metadata.format}` : ft.mime,
-        width: metadata.width || 0,
-        height: metadata.height || 0,
-        sizeBytes: processedBuffer.length,
-        status: 'unattached',
-      },
-    });
+    let savedImage;
+    try {
+      savedImage = await prisma.image.create({
+        data: {
+          id: imageId,
+          storageKey,
+          mimeType: metadata.format ? `image/${metadata.format}` : ft.mime,
+          width: metadata.width || 0,
+          height: metadata.height || 0,
+          sizeBytes: processedBuffer.length,
+          status: 'unattached',
+        },
+      });
+    } catch (dbErr) {
+      await fs.unlink(filePath).catch(() => {});
+      throw dbErr;
+    }
 
     res.status(201).json({
       imageId: savedImage.id,

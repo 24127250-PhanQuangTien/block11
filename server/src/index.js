@@ -42,15 +42,17 @@ app.use('/uploads', (req, res, next) => {
 
 app.use('/api', apiRouter);
 
-// Global error handler
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Unknown API route' } });
+});
+
+// Global error handler: same {error:{code,message}} shape, no internal details leaked
 app.use((err, req, res, next) => {
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: { code: 'INVALID_PAYLOAD', message: 'Invalid JSON body' } });
+  }
   console.error('Unhandled server error:', err);
-  res.status(500).json({
-    error: {
-      code: 'INTERNAL_SERVER_ERROR',
-      message: err.message || 'Internal server error',
-    },
-  });
+  res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' } });
 });
 
 setupWebSocket(server);
