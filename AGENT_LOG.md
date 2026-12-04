@@ -47,5 +47,21 @@ Người dùng nghi chỉ chat text hoạt động. Agent đối chiếu `PROMPT
 
 **Chưa kiểm chứng:** chưa thử trên thiết bị iOS/Android thật và trên trình duyệt Safari/Firefox (chỉ Chromium); chưa chạy trình đọc màn hình; độ tương phản đã tính bằng công thức WCAG, chưa dùng công cụ ngoài.
 
+## 2026-12-04: Chuyển nơi lưu ảnh sang SeaweedFS (lấy từ Block10)
+
+**Đã làm:**
+- Thêm `server/src/storage/` (objectStore, s3, local), chuyển từ CommonJS của Block10 sang ESM. Biến `STORAGE_DRIVER=s3|local` chọn nơi lưu.
+- `api.js` lưu ảnh bằng `put`; nếu SeaweedFS không chạy thì trả 503 `STORAGE_UNAVAILABLE`. `cleanup.js` xóa bằng `delete`.
+- `media.js` thay cho thư mục tĩnh `/uploads`. URL giữ nguyên nên client không phải sửa.
+- `docker-compose.yml` thêm service `seaweedfs` (S3 :8333). Thêm `seaweedfs/s3.example.json`; file `s3.json` thật đã đưa vào `.gitignore`.
+- Thêm `npm run storage:migrate` để đẩy ảnh cũ từ `uploads/` lên bucket.
+
+**Đã kiểm chứng:**
+- `npx playwright test`: 10/10 pass.
+- Upload xong thì ảnh có trong bucket. Header trả về đúng `Content-Type`, có `nosniff` và `immutable`.
+- Key sai trả 404.
+- Tắt SeaweedFS: xem ảnh trả 502, upload trả 503. Bật lại thì chạy bình thường.
+- Ảnh `unattached` cũ hơn 24h bị xóa khỏi cả bucket lẫn DB.
+
 ## Người dùng đã rà soát hoặc chỉnh sửa
 <!-- Trống cho người dùng điền -->

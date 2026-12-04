@@ -1,6 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import fs from 'fs/promises';
-import path from 'path';
+import { getObjectStore } from './storage/objectStore.js';
 
 const prisma = new PrismaClient();
 
@@ -15,11 +14,12 @@ export async function cleanupOrphanImages() {
     });
 
     for (const img of unattachedImages) {
-      const filePath = path.join(process.cwd(), 'uploads', img.storageKey);
       try {
-        await fs.unlink(filePath);
+        await getObjectStore().delete(img.storageKey); // no-op if already gone
       } catch (err) {
-        // file might already be deleted
+        // storage unreachable: keep the row so the next run retries
+        console.error(`Could not delete orphan image ${img.id} from storage:`, err.message);
+        continue;
       }
       await prisma.image.delete({
         where: { id: img.id },

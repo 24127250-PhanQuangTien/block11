@@ -1,13 +1,12 @@
 import express from 'express';
 import multer from 'multer';
 import { PrismaClient } from '@prisma/client';
-import path from 'path';
-import fs from 'fs/promises';
 import crypto from 'crypto';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { fileTypeFromBuffer } from 'file-type';
 import { formatMessageResponse } from './sanitizer.js';
+import { getObjectStore } from './storage/objectStore.js';
 
 const prisma = new PrismaClient();
 const router = express.Router();
@@ -160,11 +159,16 @@ router.post('/images', uploadSingleImage, async (req, res, next) => {
     const imageId = crypto.randomBytes(16).toString('hex'); // 32 hex chars
     const ext = ft.ext === 'jpeg' ? 'jpg' : ft.ext;
     const storageKey = `${imageId}.${ext}`;
-    const uploadsDir = path.join(process.cwd(), 'uploads');
-    const filePath = path.join(uploadsDir, storageKey);
+    const mimeType = metadata.format ? `image/${metadata.format}` : ft.mime;
+    const store = getObjectStore();
 
-    // Write the already re-encoded bytes as-is (no second encode, so sizeBytes is accurate).
-    await fs.writeFile(filePath, processedBuffer);
+    // Store the already re-encoded bytes as-is (no second encode, so sizeBytes is accurate).
+    try {
+      await store.put(storageKey, processedBuffer, { contentType: mimeType });
+    } catch (storeErr) {
+      console.error('Image upload to object store failed:', storeErr.message);
+      return httpError(res, 503, 'STORAGE_UNAVAILABLE', 'Image storage is unavailable, try again later');
+    }
 
     let savedImage;
     try {
@@ -172,7 +176,7 @@ router.post('/images', uploadSingleImage, async (req, res, next) => {
         data: {
           id: imageId,
           storageKey,
-          mimeType: metadata.format ? `image/${metadata.format}` : ft.mime,
+          mimeType,
           width: metadata.width || 0,
           height: metadata.height || 0,
           sizeBytes: processedBuffer.length,
@@ -180,7 +184,7 @@ router.post('/images', uploadSingleImage, async (req, res, next) => {
         },
       });
     } catch (dbErr) {
-      await fs.unlink(filePath).catch(() => {});
+      await store.delete(storageKey).catch(() => {});
       throw dbErr;
     }
 
